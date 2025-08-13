@@ -1,0 +1,158 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15
+    container_name: nebverse-postgres
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    command: postgres -c config_file=/etc/postgresql/postgresql.conf
+    ports:
+      - "0.0.0.0:5432:5432"  # Expose to all network interfaces
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres/postgresql.conf:/etc/postgresql/postgresql.conf
+      - ./postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf
+    networks:
+      - nebverse-network
+    restart: unless-stopped
+
+  # React Frontend
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.frontend
+    container_name: nebverse-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      REACT_APP_API_BASE_URL: http://localhost:8000
+      REACT_APP_AUTH_API_URL: http://localhost:8004
+    depends_on:
+      - designation-api
+      - department-api
+      - employee-api
+      - rbac-api
+      - auth-api
+    networks:
+      - nebverse-network
+    restart: unless-stopped
+
+  # Designation API
+  designation-api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.designation
+    container_name: nebverse-designation-api
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/postgres
+      HOST: 0.0.0.0
+      PORT: 8000
+    depends_on:
+      - postgres
+    networks:
+      - nebverse-network
+    restart: unless-stopped
+
+  # Department API
+  department-api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.department
+    container_name: nebverse-department-api
+    ports:
+      - "8001:8001"
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/postgres
+      HOST: 0.0.0.0
+      PORT: 8001
+    depends_on:
+      - postgres
+    networks:
+      - nebverse-network
+    restart: unless-stopped
+
+  # Employee API
+  employee-api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.employee
+    container_name: nebverse-employee-api
+    ports:
+      - "8002:8002"
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/postgres
+      HOST: 0.0.0.0
+      PORT: 8002
+    depends_on:
+      - postgres
+    networks:
+      - nebverse-network
+    restart: unless-stopped
+
+  # RBAC API
+  rbac-api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.rbac
+    container_name: nebverse-rbac-api
+    ports:
+      - "8003:8003"
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/postgres
+      HOST: 0.0.0.0
+      PORT: 8003
+    depends_on:
+      - postgres
+    networks:
+      - nebverse-network
+    restart: unless-stopped
+
+  # Authentication API
+  auth-api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.auth
+    container_name: nebverse-auth-api
+    ports:
+      - "8004:8004"
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/postgres
+      JWT_SECRET_KEY: your-secret-key-change-in-production
+      HOST: 0.0.0.0
+      PORT: 8004
+    depends_on:
+      - postgres
+    networks:
+      - nebverse-network
+    restart: unless-stopped
+
+  # Company Management API
+  company-api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.company
+    container_name: nebverse-company-api
+    ports:
+      - "8005:8005"
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/postgres
+      HOST: 0.0.0.0
+      PORT: 8005
+    depends_on:
+      - postgres
+    networks:
+      - nebverse-network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+
+networks:
+  nebverse-network:
+    driver: bridge
